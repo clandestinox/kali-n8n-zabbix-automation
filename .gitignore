@@ -1,0 +1,35 @@
+# Secretos y datos sensibles
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+# Bases de datos
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bson
+# Runtime y artefactos
+volumes/
+data/
+db_data/
+db-data/
+pgdata/
+logs/
+uploads/
+storage/
+node_modules/
+dist/
+build/
+*.log
+*.bak
+*.bak-*
+*.tmp

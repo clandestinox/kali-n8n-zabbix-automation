@@ -1,0 +1,171 @@
+{
+  "id": "wazuh-incident-remediation-workflow",
+  "name": "Wazuh Incident AI Notification",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wazuh-incident",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "webhookId": "wazuh-incident"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.body ?? $json;\nconst rule = input.rule ?? {};\nconst agent = input.agent ?? {};\nconst data = input.data ?? {};\nconst srcip = input.srcip ?? data.srcip ?? data.src_ip ?? '';\nconst ruleId = String(rule.id ?? input.rule_id ?? '');\nconst ruleLevel = Number(rule.level ?? input.rule_level ?? input.severity ?? 0);\nconst description = rule.description ?? input.description ?? input.event_name ?? 'Wazuh alert';\nconst title = `Wazuh: ${description}`;\nconst status = String(input.status ?? 'PROBLEM').toUpperCase();\nconst text = `${description} ${rule.groups ?? ''} ${input.full_log ?? ''} ${input.message ?? ''}`.toLowerCase();\nconst issueClass = /sshd|ssh|auth|authentication|login|brute/.test(text)\n  ? 'bruteforce'\n  : /malware|virus|trojan|rootkit/.test(text)\n    ? 'malware'\n    : /web|http|apache|nginx|iis|php/.test(text)\n      ? 'web'\n      : /dns|route|network|firewall|port/.test(text)\n        ? 'network'\n        : 'general';\nconst urgent = ruleLevel >= 12 || /bruteforce|malware/.test(issueClass);\nreturn [{ json: {\n  incident: {\n    ...input,\n    event_name: title,\n    description,\n    rule: {\n      ...rule,\n      id: ruleId,\n      level: ruleLevel,\n      description,\n    },\n    agent: {\n      ...agent,\n      name: agent.name ?? input.host ?? input.host_name ?? '',\n    },\n    host: agent.name ?? input.host ?? input.host_name ?? '',\n    srcip,\n    status,\n    issue_class: issueClass,\n    urgent,\n    source: 'wazuh',\n    received_at: new Date().toISOString(),\n  }\n}}];"
+      },
+      "id": "2",
+      "name": "Normalize Incident",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/analyze",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false
+            }
+          }
+        }
+      },
+      "id": "3",
+      "name": "Generate Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const incident = $('Normalize Incident').first().json.incident;\nconst raw = $json.ai_result || $json.response?.ai_result || $json.data?.ai_result || $json.output?.ai_result || $json.response || $json.data || $json.output || '{}';\nlet ai;\ntry { ai = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (error) {\n  ai = {\n    title: incident.event_name,\n    summary: 'AI response was invalid JSON. Using a safe fallback summary.',\n    risks: ['Impact on service availability', 'Potential brute-force account compromise'],\n    recommended_procedure: ['Validate the source IP and the affected service', 'Apply containment if the source is outside the allowed geographies', 'Review logs and confirm service health'],\n    urgent: incident.urgent,\n    risk_level: 'medium',\n    tags: ['fallback', incident.issue_class || 'general']\n  };\n}\nreturn [{ json: { incident, ai_result: ai, signature: `${incident.rule?.id || ''}|${incident.srcip || ''}|${incident.host || ''}|${incident.description || ''}` } }];"
+      },
+      "id": "4",
+      "name": "Parse Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/notify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "5",
+      "name": "Deliver Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": $json.ok,\n  \"suppressed\": $json.suppressed,\n  \"signature\": $json.signature,\n  \"report_path\": $json.report_path,\n  \"email\": $json.email,\n  \"telegram\": $json.telegram\n}"
+      },
+      "id": "6",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Incident": {
+      "main": [
+        [
+          {
+            "node": "Generate Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Analysis": {
+      "main": [
+        [
+          {
+            "node": "Deliver Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver Notification": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/New_York"
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

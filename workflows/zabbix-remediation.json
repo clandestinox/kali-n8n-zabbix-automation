@@ -1,0 +1,383 @@
+{
+  "id": "zabbix-ai-remediation-workflow",
+  "name": "Zabbix AI Remediation",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zabbix-ai-remediation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "webhookId": "zabbix-ai-remediation"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.body ?? $json;\nconst pick = (...keys) => {\n  for (const key of keys) {\n    if (input[key] !== undefined && input[key] !== null && input[key] !== '') return input[key];\n  }\n  return '';\n};\nconst eventName = pick('event_name', 'title', 'subject') || (input.event?.name ?? 'Zabbix event');\nconst description = pick('description', 'message', 'opdata') || (input.event?.opdata ?? '');\nconst host = pick('host', 'host_ip', 'ansible_host') || (input.event?.host ?? '');\nconst severity = pick('severity', 'priority') || 'Information';\nconst status = String(pick('status') || 'PROBLEM').toUpperCase();\nconst issueClass = /disk|filesystem|space/i.test(`${eventName} ${description}`)\n  ? 'disk'\n  : /memory|oom|swap/i.test(`${eventName} ${description}`)\n    ? 'memory'\n    : /cpu|load/i.test(`${eventName} ${description}`)\n      ? 'cpu'\n      : /service|daemon|systemd|nginx|apache|mysql|postgres|redis/i.test(`${eventName} ${description}`)\n        ? 'service'\n        : /certificate|tls|ssl|https/i.test(`${eventName} ${description}`)\n          ? 'certificate'\n          : 'general';\nreturn [{ json: {\n  incident: {\n    ...input,\n    event_name: eventName,\n    description,\n    host,\n    severity,\n    status,\n    hostgroup: pick('hostgroup', 'service_group', 'group', 'trigger_hostgroup'),\n    event_id: pick('event_id', 'id') || String(Date.now()),\n    issue_class: issueClass,\n    source: 'zabbix',\n    received_at: new Date().toISOString()\n  }\n}}];"
+      },
+      "id": "2",
+      "name": "Normalize Incident",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/lookup",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "3",
+      "name": "Lookup Playbook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $json.data || {} }];"
+      },
+      "id": "4",
+      "name": "Parse Lookup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.reused }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "5",
+      "name": "Has Reusable Playbook",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/plan",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false
+            }
+          }
+        }
+      },
+      "id": "6",
+      "name": "Generate Remediation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1520,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const upstream = $('Parse Lookup').first().json;\nconst payload = $json.data || $json.response || $json.output || $json;\nlet ai = payload.ai_result || payload.response?.ai_result || payload.data?.ai_result || payload.output?.ai_result || payload;\nif (typeof ai === 'string') {\n  try {\n    ai = JSON.parse(ai);\n  } catch (error) {\n    ai = {\n      title: upstream.incident?.event_name || 'Automated remediation',\n      summary: ai,\n      decision_rationale: ['OpenRouter or the runner returned unstructured text.'],\n      playbook_yaml: '',\n      validation: [],\n      tags: ['fallback', upstream.incident?.issue_class || 'general'],\n      risk_level: 'medium'\n    };\n  }\n}\nreturn [{ json: { incident: upstream.incident, signature: upstream.signature, reused: false, ai_result: ai, model: payload.model || payload.used_model || payload.model_used || '' } }];"
+      },
+      "id": "7",
+      "name": "Parse AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/store",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "8",
+      "name": "Store Playbook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2010,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $json.data || {} }];"
+      },
+      "id": "9",
+      "name": "Parse Stored Playbook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2260,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $json }];"
+      },
+      "id": "10",
+      "name": "Use Existing Playbook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "11",
+      "name": "Run Playbook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $json.data || {} }];"
+      },
+      "id": "12",
+      "name": "Parse Run Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/telegram",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "13",
+      "name": "Send Telegram Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": $('Parse Run Result').first().json.status,\n  \"signature\": $('Parse Run Result').first().json.signature,\n  \"reused\": $('Parse Run Result').first().json.reused,\n  \"playbook_path\": $('Parse Run Result').first().json.playbook_path,\n  \"report_path\": $('Parse Run Result').first().json.report_path,\n  \"target_host\": $('Parse Run Result').first().json.target_host,\n  \"telegram\": $json\n}"
+      },
+      "id": "14",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3240,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Incident": {
+      "main": [
+        [
+          {
+            "node": "Lookup Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Playbook": {
+      "main": [
+        [
+          {
+            "node": "Parse Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Lookup": {
+      "main": [
+        [
+          {
+            "node": "Has Reusable Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Reusable Playbook": {
+      "main": [
+        [
+          {
+            "node": "Use Existing Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Remediation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Remediation": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Result": {
+      "main": [
+        [
+          {
+            "node": "Store Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Playbook": {
+      "main": [
+        [
+          {
+            "node": "Parse Stored Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Stored Playbook": {
+      "main": [
+        [
+          {
+            "node": "Run Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Existing Playbook": {
+      "main": [
+        [
+          {
+            "node": "Run Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Playbook": {
+      "main": [
+        [
+          {
+            "node": "Parse Run Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Run Result": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Report": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

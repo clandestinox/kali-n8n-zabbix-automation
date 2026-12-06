@@ -1,0 +1,476 @@
+{
+  "version": "2026-05-24",
+  "defaults": {
+    "ssh_user": "root",
+    "ssh_password": "Eqlhlpg4",
+    "ssh_port": 22,
+    "ansible_user": "root",
+    "ansible_password": "Eqlhlpg4",
+    "ansible_port": 22,
+    "zabbix_agent_port": 10050,
+    "zabbix_server": "172.40.10.23",
+    "wazuh_manager": "172.40.10.22",
+    "clamav_enabled": true,
+    "wazuh_enabled": true
+  },
+  "groups": {
+    "core": {
+      "hostgroup": "core",
+      "role": "core",
+      "tags": [
+        "proxmox",
+        "core",
+        "linux"
+      ]
+    },
+    "support": {
+      "hostgroup": "support",
+      "role": "support",
+      "tags": [
+        "support",
+        "linux"
+      ]
+    },
+    "infra": {
+      "hostgroup": "infra",
+      "role": "infra",
+      "tags": [
+        "infra",
+        "linux"
+      ]
+    },
+    "ticketera": {
+      "hostgroup": "ticketera",
+      "role": "ticketera",
+      "tags": [
+        "ticketera",
+        "linux"
+      ]
+    },
+    "network": {
+      "hostgroup": "network",
+      "role": "network",
+      "tags": [
+        "network",
+        "linux"
+      ]
+    },
+    "firewall": {
+      "hostgroup": "firewall",
+      "role": "firewall",
+      "tags": [
+        "firewall",
+        "freebsd"
+      ]
+    }
+  },
+  "hosts": [
+    {
+      "name": "uxwh01",
+      "aliases": ["proxy-1", "10.30.10.11"],
+      "ip": "10.30.10.11",
+      "group": "support",
+      "role": "proxy",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "needs_check",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "proxy02",
+      "aliases": ["10.30.10.12", "proxy-2"],
+      "ip": "10.30.10.12",
+      "group": "support",
+      "role": "proxy",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "kdx-puconexpediciones",
+      "aliases": ["10.30.10.29"],
+      "ip": "10.30.10.29",
+      "group": "support",
+      "role": "proxy",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Killua.001",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Killua.001",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "proxy03",
+      "aliases": ["10.30.10.60"],
+      "ip": "10.30.10.60",
+      "group": "support",
+      "role": "proxy",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "win10-10.30.10.4",
+      "aliases": ["10.30.10.4", "angelo-winrm"],
+      "ip": "10.30.10.4",
+      "group": "support",
+      "role": "windows-endpoint",
+      "platform": "windows",
+      "connection_mode": "winrm",
+      "one_attempt": true,
+      "winrm_user": "Angelo",
+      "winrm_password": "Emievan777",
+      "winrm_port": 5985,
+      "winrm_scheme": "http",
+      "winrm_transport": "ntlm",
+      "winrm_server_cert_validation": "ignore",
+      "ssh_user": "Angelo",
+      "ssh_password": "Emievan777",
+      "ssh_port": 5985,
+      "ansible_user": "Angelo",
+      "ansible_password": "Emievan777",
+      "ansible_port": 5985,
+      "zabbix_agent_port": 10050,
+      "ansible_connection": "winrm",
+      "ansible_winrm_transport": "ntlm",
+      "ansible_winrm_scheme": "http",
+      "ansible_winrm_server_cert_validation": "ignore",
+      "services": ["wazuh-agent", "zabbix-agent"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "not-applicable"
+      }
+    },
+    {
+      "name": "uxproxy01",
+      "aliases": ["10.30.10.5"],
+      "ip": "10.30.10.5",
+      "group": "support",
+      "role": "proxy",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "needs_check",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "uxprodbastion01",
+      "aliases": ["10.246.0.3"],
+      "ip": "10.246.0.3",
+      "group": "support",
+      "role": "bastion",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "uxbfclhvweb",
+      "aliases": ["172.40.10.12"],
+      "ip": "172.40.10.12",
+      "group": "infra",
+      "role": "web",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "uxpbs",
+      "aliases": ["172.40.10.13"],
+      "ip": "172.40.10.13",
+      "group": "infra",
+      "role": "web",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "uxdevtools",
+      "aliases": ["172.40.10.14"],
+      "ip": "172.40.10.14",
+      "group": "infra",
+      "role": "automation",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav", "n8n"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "uxdevproxy",
+      "aliases": ["172.40.10.20"],
+      "ip": "172.40.10.20",
+      "group": "infra",
+      "role": "proxy",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "uxforecontroller",
+      "aliases": ["172.40.10.21"],
+      "ip": "172.40.10.21",
+      "group": "infra",
+      "role": "controller",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "needs_check",
+        "zabbix": "needs_check",
+        "clamav": "needs_check"
+      }
+    },
+    {
+      "name": "uxsupport",
+      "aliases": ["172.40.10.23", "Zabbix server", "Zabbix Server", "zabbix-server", "zabbix"],
+      "ip": "172.40.10.23",
+      "group": "ticketera",
+      "role": "support-platform",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-server", "zabbix-agent", "clamav", "ticketera"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "xscale",
+      "aliases": ["172.16.2.12"],
+      "ip": "172.16.2.12",
+      "group": "core",
+      "role": "infra",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "active",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "core2",
+      "aliases": ["172.16.2.2"],
+      "ip": "172.16.2.2",
+      "group": "core",
+      "role": "core",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "3nt31321.J3ldr3s",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "3nt31321.J3ldr3s",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "needs_check",
+        "clamav": "active"
+      }
+    },
+    {
+      "name": "core1",
+      "aliases": ["172.16.2.3"],
+      "ip": "172.16.2.3",
+      "group": "core",
+      "role": "core",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "3nt31321.J3ldr3s",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "3nt31321.J3ldr3s",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "needs_check",
+        "clamav": "needs_check"
+      }
+    },
+    {
+      "name": "uxwh02-pending",
+      "aliases": ["10.30.10.10"],
+      "ip": "10.30.10.10",
+      "group": "support",
+      "role": "pending",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "Eqlhlpg4",
+      "ssh_port": 22,
+      "ansible_user": "root",
+      "ansible_password": "Eqlhlpg4",
+      "ansible_port": 22,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav"],
+      "status": {
+        "wazuh": "unknown",
+        "zabbix": "unknown",
+        "clamav": "unknown"
+      }
+    },
+    {
+      "name": "firewall-1",
+      "aliases": ["10.30.10.1"],
+      "ip": "10.30.10.1",
+      "group": "firewall",
+      "role": "firewall",
+      "platform": "freebsd",
+      "ssh_user": "root",
+      "ssh_password": "3nt31321.J3ldr3s",
+      "ssh_port": 2323,
+      "services": [],
+      "status": {
+        "wazuh": "not-applicable",
+        "zabbix": "not-applicable",
+        "clamav": "not-applicable"
+      }
+    },
+    {
+      "name": "firewall-2",
+      "aliases": ["10.246.0.1"],
+      "ip": "10.246.0.1",
+      "group": "firewall",
+      "role": "firewall",
+      "platform": "freebsd",
+      "ssh_user": "root",
+      "ssh_password": "3nt31321.J3ldr3s",
+      "ssh_port": 2323,
+      "services": [],
+      "status": {
+        "wazuh": "not-applicable",
+        "zabbix": "not-applicable",
+        "clamav": "not-applicable"
+      }
+    },
+    {
+      "name": "strongwan",
+      "aliases": ["170.239.87.238"],
+      "ip": "170.239.87.238",
+      "group": "network",
+      "role": "edge",
+      "platform": "linux",
+      "ssh_user": "root",
+      "ssh_password": "dj3ldr3s",
+      "ssh_port": 50582,
+      "ansible_user": "root",
+      "ansible_password": "dj3ldr3s",
+      "ansible_port": 50582,
+      "services": ["wazuh-agent", "zabbix-agent", "clamav", "haproxy", "ipsec"],
+      "status": {
+        "wazuh": "active",
+        "zabbix": "needs_check",
+        "clamav": "needs_check"
+      }
+    }
+  ]
+}

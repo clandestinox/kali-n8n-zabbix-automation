@@ -1,0 +1,143 @@
+{
+  "id": "pfsense-traffic-top5-workflow",
+  "name": "pfSense Traffic Top5 Feed",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "pfsense-top5",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "webhookId": "pfsense-top5"
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $json.query ?? {};\nconst body = $json.body ?? {};\nconst csv = value => String(value ?? '').split(',').map(v => v.trim()).filter(Boolean);\nconst firewalls = [\n  ...csv(body.firewalls ?? q.firewalls),\n  ...csv(body.firewall ?? q.firewall),\n  ...csv(body.hosts ?? q.hosts),\n];\nconst unique = [...new Set(firewalls)];\nconst topN = Number(body.top_n ?? q.top_n ?? 5) || 5;\nreturn [{ json: { firewalls: unique, top_n: topN, source: 'grafana', requested_at: new Date().toISOString() } }];"
+      },
+      "id": "2",
+      "name": "Normalize Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation-runner:8090/pfsense/top5-feed",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false
+            }
+          }
+        }
+      },
+      "id": "3",
+      "name": "Collect Top5",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $json.data || $json.response || $json.output || $json;\nreturn [{ json: {\n  ok: payload.ok ?? true,\n  generated_at: payload.generated_at ?? new Date().toISOString(),\n  summary: payload.summary ?? {},\n  top5: payload.top5 ?? payload.grafana_table ?? [],\n  per_firewall: payload.per_firewall ?? [],\n  grafana_table: payload.grafana_table ?? payload.top5 ?? [],\n}}];"
+      },
+      "id": "4",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "5",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1300,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Request": {
+      "main": [
+        [
+          {
+            "node": "Collect Top5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Top5": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/New_York"
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "7f9c6f91-4be7-4a73-9b7b-11f4e7f3d1bd",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
